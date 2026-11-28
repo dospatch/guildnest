@@ -370,3 +370,6 @@ h2{font:700 21px Manrope,sans-serif;letter-spacing:-.6px;margin:0}
 .dashboard-quick-links small{font-size:9px;color:#818a94;line-height:1.4;margin-top:3px}
 @media(max-width:980px){.dashboard-quick-actions{grid-template-columns:1fr}.dashboard-quick-links{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.dashboard-quick-actions{padding:15px;margin-bottom:28px;gap:14px}.dashboard-quick-links{grid-template-columns:1fr}.dashboard-quick-links a{padding:12px}.live-status-actions{width:100%;justify-content:flex-start;margin-left:20px}.live-guild-search{max-width:none}}
+
+/* Screen-reader-only label used by the server filter */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

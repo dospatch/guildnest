@@ -95,6 +95,19 @@ export default function DashboardPage() {
 
           <DashboardLiveStatus />
 
+          <section className="dashboard-quick-actions" aria-label="Quick actions">
+            <div className="dashboard-quick-intro">
+              <span className="section-kicker">GET STARTED</span>
+              <h2>Manage your community faster</h2>
+              <p>Jump straight into your most-used GuildNest tools.</p>
+            </div>
+            <div className="dashboard-quick-links">
+              <a href="/dashboard/modules/tickets-support"><span>◷</span><strong>Open tickets</strong><small>Support &amp; staff</small></a>
+              <a href="/dashboard/modules/community-center"><span>◇</span><strong>Community Center</strong><small>Feedback &amp; suggestions</small></a>
+              <a href="/dashboard/modules/server-setup"><span>▤</span><strong>Server setup</strong><small>Sync starter resources</small></a>
+            </div>
+          </section>
+
           <div className="section-heading modules-section-heading">
             <div><div className="section-kicker">MODULE LIBRARY</div><h2>All modules</h2></div>
             <span className="section-meta">{modules.length} MODULES</span>

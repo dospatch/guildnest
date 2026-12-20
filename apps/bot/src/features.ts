@@ -75,7 +75,7 @@ const isStaffOnlyChannel = (guild: Guild, channel: TextChannel): boolean => {
     if (channel.permissionsFor(role)?.has(PermissionFlagsBits.ViewChannel)) return false;
   }
   for (const overwrite of channel.permissionOverwrites.cache.values()) {
-    if (overwrite.type === 1 && overwrite.allow.has(PermissionFlagsBits.ViewChannel)) {
+    if (overwrite.type === 1 && overwrite.id !== guild.members.me?.id && overwrite.allow.has(PermissionFlagsBits.ViewChannel)) {
       const member = guild.members.cache.get(overwrite.id);
       if (!member || !member.roles.cache.some((role) => staffRoleNames.has(role.name.toLowerCase())) &&
           !member.permissions.has(PermissionFlagsBits.Administrator)) return false;
@@ -144,7 +144,7 @@ const isStaffReviewer = (interaction: Interaction): boolean => {
   if (interaction.memberPermissions.has(PermissionFlagsBits.ManageGuild) ||
       interaction.memberPermissions.has(PermissionFlagsBits.ManageMessages)) return true;
   const member = interaction.member;
-  if (!member || !('roles' in member) || !('cache' in member.roles)) return false;
+  if (!member || !('roles' in member) || Array.isArray(member.roles)) return false;
   return member.roles.cache.some((role) => staffRoleNames.has(role.name.toLowerCase()));
 };
 
@@ -324,8 +324,13 @@ export async function handleFeatureInteraction(interaction: Interaction): Promis
       await interaction.reply({ content: 'This application has already been reviewed.', flags: MessageFlags.Ephemeral });
       return true;
     }
+    const statusIndex = original.fields.findIndex((field) => field.name === 'Status');
+    if (statusIndex < 0) {
+      await interaction.reply({ content: 'The application status field is missing; this record cannot be changed.', flags: MessageFlags.Ephemeral });
+      return true;
+    }
     const updated = EmbedBuilder.from(original).spliceFields(
-      Math.max(0, original.fields.findIndex((field) => field.name === 'Status')),
+      statusIndex,
       1,
       { name: 'Status', value: decision === 'approve' ? `✅ Approved by <@${interaction.user.id}>` : `❌ Declined by <@${interaction.user.id}>` },
     );

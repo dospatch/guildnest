@@ -405,8 +405,8 @@ export function registerActivityLogging(client: Client) {
       `**Channel:** <#${message.channelId}>\n**Author:** ${message.author?.tag ?? 'Unknown'} (${message.author?.id ?? 'unknown'})\nMessage content is not copied into the log.`),
       'ACTIVITY_LOG_CHANNEL_ID', ['server-logs', 'activity-logs', 'discord-logs', 'logs']).catch(console.error);
   });
-  client.on('messageUpdate', (oldMessage, newMessage) => {
-    if (newMessage.guild && !oldMessage.partial && !newMessage.partial && oldMessage.content !== newMessage.content) {
+  client.on('messageUpdate', (_oldMessage, newMessage) => {
+    if (newMessage.guild) {
       void sendLog(newMessage.guild, auditEmbed('✏️ Message Edited', 0x3498DB,
         `**Channel:** <#${newMessage.channelId}>\n**Author:** ${newMessage.author.tag} (${newMessage.author.id})\nMessage content is not copied into the log.`),
         'ACTIVITY_LOG_CHANNEL_ID', ['server-logs', 'activity-logs', 'discord-logs', 'logs']).catch(console.error);

@@ -22,7 +22,7 @@ const staffRoleNames = new Set([
   'moderator', 'guildnest moderator', 'guildnest staff', 'support team',
 ]);
 
-const featureCommands = [
+export const featureCommands = [
   new SlashCommandBuilder()
     .setName('warn')
     .setDescription('Issue a recorded staff warning to a member.')
@@ -328,6 +328,11 @@ export async function handleFeatureInteraction(interaction: Interaction): Promis
 }
 
 export function registerActivityLogging(client: Client) {
+  client.on('guildMemberAdd', (member) => {
+    void sendLog(member.guild, auditEmbed('👋 Member Joined', 0x57F287,
+      `**Member:** ${member.user.tag} (${member.id})`), 'ACTIVITY_LOG_CHANNEL_ID',
+      ['server-logs', 'activity-logs', 'discord-logs', 'logs']).catch(console.error);
+  });
   client.on('guildMemberRemove', (member) => {
     void sendLog(member.guild, auditEmbed('👋 Member Left', 0x95A5A6,
       `**Member:** ${member.user.tag} (${member.id})`), 'ACTIVITY_LOG_CHANNEL_ID',
@@ -358,9 +363,26 @@ export function registerActivityLogging(client: Client) {
       `**Role:** ${role.name} (${role.id})`), 'ACTIVITY_LOG_CHANNEL_ID',
       ['server-logs', 'activity-logs', 'discord-logs', 'logs']).catch(console.error);
   });
+  client.on('channelUpdate', (oldChannel, newChannel) => {
+    if (!newChannel.isDMBased() && 'guild' in newChannel && oldChannel.name !== newChannel.name) void sendLog(newChannel.guild, auditEmbed('✏️ Channel Updated', 0x3498DB,
+      `**Before:** ${oldChannel.name} (${oldChannel.id})\\n**After:** ${newChannel.name} (${newChannel.id})`), 'ACTIVITY_LOG_CHANNEL_ID',
+      ['server-logs', 'activity-logs', 'discord-logs', 'logs']).catch(console.error);
+  });
+  client.on('roleUpdate', (oldRole, newRole) => {
+    if (oldRole.name !== newRole.name) void sendLog(newRole.guild, auditEmbed('✏️ Role Updated', 0x3498DB,
+      `**Before:** ${oldRole.name} (${oldRole.id})\\n**After:** ${newRole.name} (${newRole.id})`), 'ACTIVITY_LOG_CHANNEL_ID',
+      ['server-logs', 'activity-logs', 'discord-logs', 'logs']).catch(console.error);
+  });
   client.on('roleDelete', (role) => {
     void sendLog(role.guild, auditEmbed('🗑️ Role Deleted', 0xED4245,
       `**Role:** ${role.name} (${role.id})`), 'ACTIVITY_LOG_CHANNEL_ID',
+      ['server-logs', 'activity-logs', 'discord-logs', 'logs']).catch(console.error);
+  });
+  client.on('voiceStateUpdate', (oldState, newState) => {
+    const member = newState.member ?? oldState.member;
+    const guild = newState.guild;
+    if (member && oldState.channelId !== newState.channelId) void sendLog(guild, auditEmbed('🔊 Voice Activity', 0x3498DB,
+      `**Member:** <@${member.id}>\\n**From:** ${oldState.channelId ? `<#${oldState.channelId}>` : 'Not connected'}\\n**To:** ${newState.channelId ? `<#${newState.channelId}>` : 'Disconnected'}`), 'ACTIVITY_LOG_CHANNEL_ID',
       ['server-logs', 'activity-logs', 'discord-logs', 'logs']).catch(console.error);
   });
   client.on('messageDelete', (message) => {

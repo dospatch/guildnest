@@ -379,7 +379,7 @@ export function registerActivityLogging(client: Client) {
       ['server-logs', 'activity-logs', 'discord-logs', 'logs']).catch(console.error);
   });
   client.on('channelUpdate', (oldChannel, newChannel) => {
-    if (!newChannel.isDMBased() && 'guild' in newChannel && oldChannel.name !== newChannel.name) void sendLog(newChannel.guild, auditEmbed('✏️ Channel Updated', 0x3498DB,
+    if (!oldChannel.isDMBased() && !newChannel.isDMBased() && 'guild' in newChannel && oldChannel.name !== newChannel.name) void sendLog(newChannel.guild, auditEmbed('✏️ Channel Updated', 0x3498DB,
       `**Before:** ${oldChannel.name} (${oldChannel.id})\\n**After:** ${newChannel.name} (${newChannel.id})`), 'ACTIVITY_LOG_CHANNEL_ID',
       ['server-logs', 'activity-logs', 'discord-logs', 'logs']).catch(console.error);
   });

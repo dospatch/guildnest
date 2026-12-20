@@ -176,7 +176,8 @@ export async function handleFeatureInteraction(interaction: Interaction): Promis
 
     if (interaction.commandName === 'logs-status') {
       const activity = findTextChannel(guild, 'ACTIVITY_LOG_CHANNEL_ID', ['server-logs', 'activity-logs', 'discord-logs', 'logs']);
-      const moderation = findTextChannel(guild, 'MODERATION_LOG_CHANNEL_ID', ['moderation-logs', 'mod-logs', 'staff-logs']);
+      const moderationCandidate = findTextChannel(guild, 'MODERATION_LOG_CHANNEL_ID', ['moderation-logs', 'mod-logs', 'staff-logs']);
+      const moderation = moderationCandidate && isStaffOnlyChannel(guild, moderationCandidate) ? moderationCandidate : undefined;
       const applications = findTextChannel(guild, 'APPLICATIONS_CHANNEL_ID', ['staff-applications', 'applications', 'application-review']);
       await interaction.reply({
         embeds: [new EmbedBuilder().setColor(0x5865F2).setTitle('GuildNest Logging & Applications')
@@ -211,6 +212,15 @@ export async function handleFeatureInteraction(interaction: Interaction): Promis
       const issue = canModerateTarget(actor, target, guild.members.me);
       if (issue) {
         await interaction.reply({ content: issue, flags: MessageFlags.Ephemeral });
+        return true;
+      }
+      const moderationLog = findTextChannel(guild, 'MODERATION_LOG_CHANNEL_ID', ['moderation-logs', 'mod-logs', 'staff-logs']);
+      const botLogPermissions = moderationLog && guild.members.me ? moderationLog.permissionsFor(guild.members.me) : null;
+      if (!moderationLog || !isStaffOnlyChannel(guild, moderationLog) ||
+          !botLogPermissions?.has(PermissionFlagsBits.ViewChannel) ||
+          !botLogPermissions.has(PermissionFlagsBits.SendMessages) ||
+          !botLogPermissions.has(PermissionFlagsBits.EmbedLinks)) {
+        await interaction.reply({ content: 'Moderation actions are paused until NestMate can verify a private #moderation-logs channel with View Channel, Send Messages, and Embed Links access. Create that staff-only channel or set MODERATION_LOG_CHANNEL_ID.', flags: MessageFlags.Ephemeral });
         return true;
       }
 

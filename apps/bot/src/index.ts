@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { handleFeatureInteraction, registerActivityLogging } from './features.js';
 import { createServer } from 'node:http';
 import {
   ActionRowBuilder,
@@ -24,7 +25,8 @@ if (!token) {
   throw new Error('Missing DISCORD_BOT_TOKEN. Set it in the hosting environment; never commit it.');
 }
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers] });
+const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildModeration, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates] });
+registerActivityLogging(client);
 const ticketCategoryId = process.env.TICKET_CATEGORY_ID;
 const ticketStaffRoleId = process.env.TICKET_STAFF_ROLE_ID;
 const ticketLogChannelId = process.env.TICKET_LOG_CHANNEL_ID;
@@ -524,6 +526,7 @@ client.on(Events.ShardError, (error, shardId) => {
 
 client.on(Events.InteractionCreate, async (interaction) => {
   try {
+    if (await handleFeatureInteraction(interaction)) return;
     if (interaction.isChatInputCommand()) {
       if (interaction.commandName === 'help') {
         await interaction.reply({

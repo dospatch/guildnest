@@ -56,7 +56,7 @@ export const featureCommands = [
     .setName('logs-status')
     .setDescription('Check which activity and moderation log channels NestMate can use.')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
-].map((command) => command.toJSON());
+];
 
 const findTextChannel = (guild: Guild, envName: string, names: string[]): TextChannel | undefined => {
   const configuredId = process.env[envName];

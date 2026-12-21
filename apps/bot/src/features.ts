@@ -139,13 +139,13 @@ const applicationPanelRow = () => new ActionRowBuilder<ButtonBuilder>().addCompo
   new ButtonBuilder().setCustomId('guildnest:application:open').setLabel('Apply now').setEmoji('📝').setStyle(ButtonStyle.Primary),
 );
 
-const isStaffReviewer = (interaction: Interaction): boolean => {
-  if (!interaction.inGuild() || !interaction.memberPermissions) return false;
-  if (interaction.memberPermissions.has(PermissionFlagsBits.ManageGuild) ||
-      interaction.memberPermissions.has(PermissionFlagsBits.ManageMessages)) return true;
-  const member = interaction.member;
-  if (!member || !('roles' in member) || Array.isArray(member.roles)) return false;
-  return member.roles.cache.some((role) => staffRoleNames.has(role.name.toLowerCase()));
+const isStaffReviewer = async (interaction: Interaction): Promise<boolean> => {
+  if (!interaction.inGuild() || !interaction.guild) return false;
+  const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
+  if (!member) return false;
+  return member.permissions.has(PermissionFlagsBits.ManageGuild) ||
+    member.permissions.has(PermissionFlagsBits.ManageMessages) ||
+    member.roles.cache.some((role) => staffRoleNames.has(role.name.toLowerCase()));
 };
 
 export async function handleFeatureInteraction(interaction: Interaction): Promise<boolean> {
@@ -305,7 +305,7 @@ export async function handleFeatureInteraction(interaction: Interaction): Promis
   }
 
   if (interaction.isButton() && interaction.customId.startsWith('guildnest:application:decision:')) {
-    if (!isStaffReviewer(interaction)) {
+    if (!await isStaffReviewer(interaction)) {
       await interaction.reply({ content: 'Only authorized staff can review applications.', flags: MessageFlags.Ephemeral });
       return true;
     }

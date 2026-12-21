@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 type SessionInfo = { authenticated: boolean };
 type Guild = { id: string; name: string; iconUrl?: string | null; owner?: boolean };
@@ -16,6 +16,13 @@ export default function DashboardLiveStatus() {
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [serverQuery, setServerQuery] = useState('');
+
+  const filteredGuilds = useMemo(() => {
+    const query = serverQuery.trim().toLowerCase();
+    if (!query) return guilds;
+    return guilds.filter((guild) => guild.name.toLowerCase().includes(query));
+  }, [guilds, serverQuery]);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -65,19 +72,26 @@ export default function DashboardLiveStatus() {
           </div>
         </div>
         {authenticated && guilds.length > 0 && (
-          <div className="live-guild-list" aria-label="Manageable Discord servers">
-            {guilds.map((guild) => (
-              <div className="live-guild" key={guild.id}>
-                {guild.iconUrl ? (
-                  // Discord's guild icon URL is returned by our authenticated server endpoint.
-                  <img src={guild.iconUrl} alt="" />
-                ) : (
-                  <span className="live-guild-fallback" aria-hidden="true">{guild.name.slice(0, 1).toUpperCase()}</span>
-                )}
-                <span className="live-guild-name" title={guild.name}>{guild.name}</span>
-                {guild.owner && <small>OWNER</small>}
-              </div>
-            ))}
+          <div className="live-guilds-wrap">
+            <label className="live-guild-search">
+              <span className="sr-only">Search manageable Discord servers</span>
+              <input value={serverQuery} onChange={(event) => setServerQuery(event.target.value)} placeholder="Search your servers…" type="search" />
+            </label>
+            <div className="live-guild-list" aria-label="Manageable Discord servers">
+              {filteredGuilds.map((guild) => (
+                <div className="live-guild" key={guild.id}>
+                  {guild.iconUrl ? (
+                    // Discord's guild icon URL is returned by our authenticated server endpoint.
+                    <img src={guild.iconUrl} alt="" />
+                  ) : (
+                    <span className="live-guild-fallback" aria-hidden="true">{guild.name.slice(0, 1).toUpperCase()}</span>
+                  )}
+                  <span className="live-guild-name" title={guild.name}>{guild.name}</span>
+                  {guild.owner && <small>OWNER</small>}
+                </div>
+              ))}
+            </div>
+            {filteredGuilds.length === 0 && <p className="live-guild-empty">No servers match “{serverQuery}”.</p>}
           </div>
         )}
         {authenticated && guilds.length === 0 && !loading && !error && (
@@ -89,9 +103,12 @@ export default function DashboardLiveStatus() {
           <span>{error ? 'Refresh issue' : 'Auto-refresh: 30 seconds'}</span>
           <span>Updated {timeLabel(updatedAt)}</span>
         </div>
-        <button className="live-status-refresh" type="button" onClick={() => void refresh()} disabled={loading}>
-          {loading ? 'Refreshing…' : 'Refresh servers'}
-        </button>
+        <div className="live-status-actions">
+          <a className="live-status-invite" href="https://discord.com/oauth2/authorize?client_id=1573764106421403748&scope=bot%20applications.commands" target="_blank" rel="noreferrer">Invite NestMate ↗</a>
+          <button className="live-status-refresh" type="button" onClick={() => void refresh()} disabled={loading}>
+            {loading ? 'Refreshing…' : 'Refresh servers'}
+          </button>
+        </div>
       </div>
       {error && <p className="live-status-error">{error}</p>}
     </section>

@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { handleFeatureInteraction, registerActivityLogging } from './features.js';
 import { createServer } from 'node:http';
 import {
   ActionRowBuilder,
@@ -24,7 +25,8 @@ if (!token) {
   throw new Error('Missing DISCORD_BOT_TOKEN. Set it in the hosting environment; never commit it.');
 }
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers] });
+const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildModeration, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates] });
+registerActivityLogging(client);
 const ticketCategoryId = process.env.TICKET_CATEGORY_ID;
 const ticketStaffRoleId = process.env.TICKET_STAFF_ROLE_ID;
 const ticketLogChannelId = process.env.TICKET_LOG_CHANNEL_ID;
@@ -524,10 +526,11 @@ client.on(Events.ShardError, (error, shardId) => {
 
 client.on(Events.InteractionCreate, async (interaction) => {
   try {
+    if (await handleFeatureInteraction(interaction)) return;
     if (interaction.isChatInputCommand()) {
       if (interaction.commandName === 'help') {
         await interaction.reply({
-          content: "**NestMate · GuildNest**\n\n/help — show this help\n/module — view module status\n/setup — build the starter layout and support panel\n/remodel-preview — preview the full official GuildNest layout\n/remodel-apply — build the official GuildNest layout without deleting existing channels\n/staff-center — create and secure the private Staff Center\n/sync — check and safely restore missing configured items\n/ticket-panel — post a support panel in a chosen category\n/community-panel — post Reports, Bug Reports, Suggestions, Feedback, and Support forms\n/welcome-panel — publish the official welcome guide\n/rules-panel — publish the rules acknowledgement panel\n/post-update — publish an announcement to #updates\n\nGuildNest is being built in stages.",
+          content: "**NestMate · GuildNest**\n\n/help — show this help\n/module — view module status\n/setup — build the starter layout and support panel\n/remodel-preview — preview the full official GuildNest layout\n/remodel-apply — build the official GuildNest layout without deleting existing channels\n/staff-center — create and secure the private Staff Center\n/sync — check and safely restore missing configured items\n/ticket-panel — post a support panel in a chosen category\n/community-panel — post Reports, Bug Reports, Suggestions, Feedback, and Support forms\n/welcome-panel — publish the official welcome guide\n/rules-panel — publish the rules acknowledgement panel\n/post-update — publish an announcement to #updates\n/warn — record a member warning\n/timeout — temporarily timeout a member\n/kick — remove a member\n/ban — ban a member\n/application-panel — publish the application form\n/logs-status — check log and application channel readiness\n\nModeration actions require a verified private moderation log.",
           flags: MessageFlags.Ephemeral,
         });
         return;

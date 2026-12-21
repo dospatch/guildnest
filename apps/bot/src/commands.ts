@@ -1,6 +1,8 @@
 import { ChannelType, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
+import { featureCommands } from './features.js';
 
 export const commands = [
+  ...featureCommands,
   new SlashCommandBuilder()
     .setName('help')
     .setDescription('Show NestMate commands and getting-started help.'),

@@ -1018,13 +1018,13 @@ client.on(Events.InteractionCreate, async (interaction) => {
         await interaction.editReply({
           content: `**GuildNest Staff Center is ready.**
 
-**Created:** ${created.length ? created.map((item) => `• ${item}`).join('\n') : 'Nothing new was needed.'}
+**Created:** ${created.length ? created.map((item) => `• ${item}`).join('\\n') : 'Nothing new was needed.'}
 
-**Secured/moved:** ${secured.length ? secured.map((item) => `• ${item}`).join('\n') : 'No existing channels needed changes.'}
+**Existing channels preserved:** ${preserved.length ? preserved.map((item) => `• ${item}`).join('\\n') : 'No matching channels already existed.'}
 
-**Private access:** @everyone is denied access. GuildNest Moderator and Support Team can view the category. Assign those roles only to trusted staff.
+**Access safety:** Existing category permissions and existing channel locations/settings were left untouched. Newly created channels have explicit private access for GuildNest Moderator, Support Team, and NestMate. Assign staff roles only to trusted people.
 
-Note: log channels are provisioned; automated moderation/message event logging and ticket transcript delivery are separate features still to be implemented.`,
+Note: log channels are provisioned; configured activity and moderation event logging are available, while ticket transcript delivery is not implemented.`,
         });
         return;
       }

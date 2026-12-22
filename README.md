@@ -96,6 +96,27 @@ npm run build:web
 
 ## Project status
 
-Implemented bot commands: `/help`, `/module`, `/setup`, and `/ticket-panel`. The ticket flow supports private ticket creation, staff claiming, closing, and optional close logging. The setup command remains guidance-only. Discord OAuth and managed-server listing are implemented but require environment configuration. Applications, moderation actions, and live guild metrics remain future milestones.
+NestMate currently registers 19 slash commands:
+
+- **Guidance and discovery:** `/help`, `/module`
+- **Server management:** `/setup`, `/sync`, `/remodel-preview`, `/remodel-apply`, `/staff-center`
+- **Community:** `/welcome-panel`, `/rules-panel`, `/community-panel`, `/post-update`, `/about-me`
+- **Support:** `/ticket-panel`
+- **Moderation:** `/warn`, `/timeout`, `/kick`, `/ban`
+- **Applications and diagnostics:** `/application-panel`, `/logs-status`
+
+The bot includes private ticket creation and staff claiming/closing, welcome and rules panels, community forms, member profiles, basic applications with staff decisions, moderation commands with permission and role-hierarchy checks, and configurable activity/moderation event logs. Activity logs intentionally do not copy message content. The dashboard supports Discord OAuth sign-in and managed-server listing when its environment variables are configured.
+
+### Safe server changes
+
+Setup, sync, and remodel commands can create missing items or make the changes described by their previews. Review any preview before applying it. The Staff Center command is designed to avoid duplicates: it reuses matching roles and categories, does not overwrite permissions on an existing STAFF category, does not move or edit existing channels, and applies private permission overwrites only to channels it creates. Existing server content should be reviewed before running server-changing commands.
+
+### Configuration notes
+
+- Set `APPLICATIONS_CHANNEL_ID` to a staff-only application review channel, or create `#staff-applications`.
+- Set `ACTIVITY_LOG_CHANNEL_ID` to the desired activity destination, or create `#server-logs`.
+- Set `MODERATION_LOG_CHANNEL_ID` to a verified staff-only moderation log destination, or create `#moderation-logs`.
+- Use `/logs-status` to check whether the configured destinations are ready.
+- Ticket transcripts are not currently implemented; ticket close logging is a short event notification.
 
 We are keeping development free-first. Do not add paid services or subscriptions without explicit approval.

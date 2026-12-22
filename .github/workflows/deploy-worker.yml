@@ -26,7 +26,7 @@ jobs:
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
         working-directory: apps/worker
         run: npm install
-      - name: Deploy Worker
+      - name: Deploy Worker to production environment
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
         working-directory: apps/worker
-        run: npx wrangler deploy
+        run: npx wrangler deploy --env production

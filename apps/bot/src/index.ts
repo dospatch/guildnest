@@ -41,9 +41,9 @@ const moduleCatalog = [
   { id: 'welcome-community', name: 'Welcome & Community Hub', status: 'Live', short: 'Welcome guides, rules, and routed member forms', description: 'Configurable welcome content, channel guides, rules acknowledgement, and member forms routed to the correct staff channels.', access: 'Use /welcome-panel, /rules-panel, and /community-panel.' },
   { id: 'community-center', name: 'Community Center', status: 'Live', short: 'Reports, suggestions, feedback, and member profiles', description: 'Structured reports, bug reports, suggestions with community voting, feedback, support requests, and About Me member profiles. Each form routes to its matching channel.', access: 'Use /community-panel to publish the forms, suggestion embed, and About Me profile button.' },
   { id: 'server-setup', name: 'Server setup & sync', status: 'Live', short: 'Safe server setup and restoration', description: 'Create the starter GuildNest layout, preview a remodel, and safely restore missing items.', access: 'Use /setup, /sync, /remodel-preview, and /remodel-apply. Review the preview before applying changes.' },
-  { id: 'moderation', name: 'Moderation', status: 'Planned', short: 'Moderation and staff safety tools', description: 'A dedicated moderation workspace with staff workflows and clear action records.', access: 'This module is still in development and is not available yet.' },
-  { id: 'applications', name: 'Applications', status: 'Planned', short: 'Forms and recruitment workflows', description: 'Create application forms, review submissions, and manage staff recruitment.', access: 'This module is still in development and is not available yet.' },
-  { id: 'activity-logs', name: 'Activity & logs', status: 'Planned', short: 'Central server and staff activity', description: 'A searchable timeline of important server events and staff activity.', access: 'This module is still in development and is not available yet.' },
+  { id: 'moderation', name: 'Moderation', status: 'Live', short: 'Warnings, timeouts, kicks, bans, and audit records', description: 'Staff moderation commands with permission and role-hierarchy checks, private moderation-log verification, and audit embeds.', access: 'Use /warn, /timeout, /kick, and /ban. Configure a private #moderation-logs channel or MODERATION_LOG_CHANNEL_ID first.' },
+  { id: 'applications', name: 'Applications', status: 'Live', short: 'Application forms with private staff review', description: 'Publish an application panel, collect applicant responses privately, and let authorized staff approve or decline submissions.', access: 'Use /application-panel in a channel, then configure a private #staff-applications channel or APPLICATIONS_CHANNEL_ID.' },
+  { id: 'activity-logs', name: 'Activity & logs', status: 'Live', short: 'Configured member, server, message, voice, and moderation event logs', description: 'Event embeds for member joins/leaves, bans, channel and role changes, voice movement, message edits/deletions without copying message content, and moderation actions.', access: 'Configure ACTIVITY_LOG_CHANNEL_ID and MODERATION_LOG_CHANNEL_ID, or create #server-logs and a private #moderation-logs channel. Use /logs-status to check readiness.' },
 ] as const;
 
 const moduleMenu = () => new StringSelectMenuBuilder()
@@ -981,14 +981,11 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
         const existingStaffCategory = guild.channels.cache.find((channel): channel is import('discord.js').CategoryChannel => channel.type === ChannelType.GuildCategory && channel.name.toLowerCase() === 'staff');
         const staffCategory = existingStaffCategory ?? await guild.channels.create({ name: 'STAFF', type: ChannelType.GuildCategory, permissionOverwrites: overwrites, reason: 'Create private GuildNest Staff Center' });
-        if (existingStaffCategory) {
-          // Replace the existing category ACL with the explicitly staff-only set.
-          // This removes retained ordinary-role allows that would override @everyone deny.
-          await existingStaffCategory.permissionOverwrites.set(overwrites, 'Secure GuildNest Staff Center and remove nonstaff visibility');
-        }
 
+        // Never replace permissions on an existing category or move existing channels.
+        // New channels receive explicit private overwrites even when reusing an existing category.
         const created: string[] = [];
-        const secured: string[] = [];
+        const preserved: string[] = [];
         const textChannels = [
           ['staff-chat', 'Private staff coordination and day-to-day discussion.'],
           ['staff-announcements', 'Internal staff announcements and operational notices.'],
@@ -1001,36 +998,33 @@ client.on(Events.InteractionCreate, async (interaction) => {
         ] as const;
 
         for (const [name, topic] of textChannels) {
-          let channel = guild.channels.cache.find((item) => item.type === ChannelType.GuildText && item.name.toLowerCase() === name) as import('discord.js').TextChannel | undefined;
+          const channel = guild.channels.cache.find((item) => item.type === ChannelType.GuildText && item.name.toLowerCase() === name) as import('discord.js').TextChannel | undefined;
           if (!channel) {
-            channel = await guild.channels.create({ name, type: ChannelType.GuildText, parent: staffCategory.id, topic, reason: 'Create private GuildNest Staff Center channel' });
+            await guild.channels.create({ name, type: ChannelType.GuildText, parent: staffCategory.id, topic, permissionOverwrites: overwrites, reason: 'Create private GuildNest Staff Center channel' });
             created.push('#' + name);
           } else {
-            await channel.setParent(staffCategory.id, { lockPermissions: true, reason: 'Move and secure GuildNest Staff Center channel' });
-            if (channel.topic !== topic) await channel.setTopic(topic, 'Update GuildNest Staff Center channel topic');
-            secured.push('#' + name);
+            preserved.push('#' + name);
           }
         }
 
-        let meetingChannel = guild.channels.cache.find((item) => item.type === ChannelType.GuildVoice && item.name.toLowerCase() === 'staff-meetings') as import('discord.js').VoiceChannel | undefined;
+        const meetingChannel = guild.channels.cache.find((item) => item.type === ChannelType.GuildVoice && item.name.toLowerCase() === 'staff-meetings');
         if (!meetingChannel) {
-          await guild.channels.create({ name: 'staff-meetings', type: ChannelType.GuildVoice, parent: staffCategory.id, reason: 'Create private GuildNest staff meeting room' });
+          await guild.channels.create({ name: 'staff-meetings', type: ChannelType.GuildVoice, parent: staffCategory.id, permissionOverwrites: overwrites, reason: 'Create private GuildNest staff meeting room' });
           created.push('🔊 staff-meetings');
         } else {
-          await meetingChannel.setParent(staffCategory.id, { lockPermissions: true, reason: 'Move and secure GuildNest staff meeting room' });
-          secured.push('🔊 staff-meetings');
+          preserved.push('🔊 staff-meetings');
         }
 
         await interaction.editReply({
           content: `**GuildNest Staff Center is ready.**
 
-**Created:** ${created.length ? created.map((item) => `• ${item}`).join('\n') : 'Nothing new was needed.'}
+**Created:** ${created.length ? created.map((item) => `• ${item}`).join('\\n') : 'Nothing new was needed.'}
 
-**Secured/moved:** ${secured.length ? secured.map((item) => `• ${item}`).join('\n') : 'No existing channels needed changes.'}
+**Existing channels preserved:** ${preserved.length ? preserved.map((item) => `• ${item}`).join('\\n') : 'No matching channels already existed.'}
 
-**Private access:** @everyone is denied access. GuildNest Moderator and Support Team can view the category. Assign those roles only to trusted staff.
+**Access safety:** Existing category permissions and existing channel locations/settings were left untouched. Newly created channels have explicit private access for GuildNest Moderator, Support Team, and NestMate. Assign staff roles only to trusted people.
 
-Note: log channels are provisioned; automated moderation/message event logging and ticket transcript delivery are separate features still to be implemented.`,
+Note: log channels are provisioned; configured activity and moderation event logging are available, while ticket transcript delivery is not implemented.`,
         });
         return;
       }
@@ -1242,7 +1236,6 @@ Note: log channels are provisioned; automated moderation/message event logging a
           const routes = [
             { name: 'bug-reports', topic: 'Submit and discuss GuildNest bug reports.' },
             { name: 'suggestions', topic: 'Community suggestions submitted through NestMate forms.' },
-            { name: 'feedback', topic: 'Feedback submitted through NestMate forms.' },
             { name: 'feedback', topic: 'Feedback submitted through NestMate forms.' },
           ];
           for (const route of routes) {

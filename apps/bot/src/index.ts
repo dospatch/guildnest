@@ -20,7 +20,7 @@ import {
   type OverwriteResolvable,
 } from 'discord.js';
 
-const token = process.env.DISCORD_BOT_TOKEN;
+const token = process.env.DISCORD_BOT_TOKEN ?? process.env.DISCORD_TOKEN;
 if (!token) {
   throw new Error('Missing DISCORD_BOT_TOKEN. Set it in the hosting environment; never commit it.');
 }

@@ -22,7 +22,7 @@ The bot includes a safe, non-destructive remodel workflow:
 2. Review the preview.
 3. Run `/remodel-apply` to create the official GuildNest categories, channels, and missing GuildNest roles.
 
-The remodel creates or reuses matching channels, moves matching channels into their new categories without replacing their custom channel overwrites, and secures Staff Headquarters channels for recognized staff roles. It does not delete existing channels, messages, roles, or member role assignments. Old channels that are not part of the new layout are left in place for review and manual archival after their content and integrations have been checked.
+The remodel creates or reuses matching categories and channels, and migrates known legacy channel names (for example `#general` to `#general-chat` and `#rules` to `#rules-and-guidelines`) only when the official destination does not already exist. Renamed channels keep their messages and existing channel-specific permission overwrites. Matching channels are moved into their new categories without bulk-replacing custom overwrites. Staff Headquarters is secured for recognized staff roles. The remodel does not delete existing channels, messages, roles, or member role assignments. Old categories remain in place, and legacy channels are left untouched when a destination already exists or no safe mapping is defined.
 
 The official layout includes:
 - Start Here

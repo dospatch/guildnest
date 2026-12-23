@@ -687,6 +687,25 @@ client.on(Events.InteractionCreate, async (interaction) => {
         const legacyChannels = guild.channels.cache
           .filter((channel) => channel.type !== ChannelType.GuildCategory && legacyChannelNames.includes(channel.name.toLowerCase()))
           .map((channel) => `#${channel.name} (${channel.parent?.name ?? 'no category'})`);
+        const channelAliases: Record<string, string> = {
+          rules: 'rules-and-guidelines',
+          'about-us': 'server-information',
+          updates: 'changelog',
+          general: 'general-chat',
+          'staff-introductions': 'introductions',
+          media: 'community-media',
+          faq: 'frequently-asked-questions',
+          'support-tickets': 'create-a-ticket',
+          'staff-resources': 'documentation',
+          'ticket-logs': 'ticket-management',
+          'server-logs': 'moderation-logs',
+        };
+        const plannedMigrations = Object.entries(channelAliases)
+          .filter(([oldName, newName]) =>
+            guild.channels.cache.some((channel) => channel.name.toLowerCase() === oldName) &&
+            !guild.channels.cache.some((channel) => channel.name.toLowerCase() === newName),
+          )
+          .map(([oldName, newName]) => `#${oldName} → #${newName}`);
         const duplicateSummary = duplicateChannels.slice(0, 12).map(([name, channels]) =>
           `#${name} (${channels.length} copies: ${channels.map((channel) => channel.parent?.name ?? 'no category').join(', ')})`,
         );
@@ -716,7 +735,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
             duplicateChannels.length > 12 ? `Additional duplicate groups not shown: ${duplicateChannels.length - 12}.` : '',
             `Legacy categories to review (not deleted): ${legacyCategories.join(', ') || 'none detected'}.`,
             `Legacy channels to review (not deleted): ${legacyChannels.join(', ') || 'none detected'}.`,
-            legacyCategories.length || legacyChannels.length ? '**Cleanup warning:** older layout items are still present. Do not run /remodel-apply until these have been reviewed.' : '',
+            `Existing channels that can be safely renamed into the new layout: ${plannedMigrations.join(', ') || 'none detected'}.`,
+            legacyCategories.length || legacyChannels.length ? '**Migration note:** old categories are retained; matching legacy channels are renamed and moved only when their official destination does not already exist. Existing destination channels and any unmatched legacy channels remain untouched.' : '',
             `Staff/member roles already present: ${rolesPresent.join(', ') || 'none detected'}.`,
             `Support roles to add if missing: ${rolesMissing.join(', ') || 'none'}.`,
             `Bot permission check: ${missing.length ? '**Missing:** ' + missing.join(', ') : '**Passed**'}.`,
@@ -807,7 +827,24 @@ client.on(Events.InteractionCreate, async (interaction) => {
         ];
         const created: string[] = [];
         const moved: string[] = [];
+        const renamed: string[] = [];
+        const preservedLegacy: string[] = [];
         const secured: string[] = [];
+        // Rename only when the canonical destination does not already exist.
+        // This preserves the original messages and channel-specific permission overwrites.
+        const legacyAliases: Record<string, string> = {
+          'rules': 'rules-and-guidelines',
+          'about-us': 'server-information',
+          'updates': 'changelog',
+          'general': 'general-chat',
+          'staff-introductions': 'introductions',
+          'media': 'community-media',
+          'faq': 'frequently-asked-questions',
+          'support-tickets': 'create-a-ticket',
+          'staff-resources': 'documentation',
+          'ticket-logs': 'ticket-management',
+          'server-logs': 'moderation-logs',
+        };
         const roleSpecs = [
           { name: 'GuildNest Developer', color: 0xD4A64A },
           { name: 'GuildNest Moderator', color: 0x3498DB },
@@ -914,6 +951,26 @@ client.on(Events.InteractionCreate, async (interaction) => {
           for (const [name, topic] of group.channels) {
             const voice = ['general-voice', 'support-voice', 'community-lounge', 'staff-meetings'].includes(name);
             let channel = guild.channels.cache.find((item) => item.name.toLowerCase() === name.toLowerCase() && (voice ? item.type === ChannelType.GuildVoice : item.type === ChannelType.GuildText));
+            const matchingLegacyNames = Object.keys(legacyAliases).filter((oldName) =>
+              legacyAliases[oldName] === name &&
+              guild.channels.cache.some((item) => item.name.toLowerCase() === oldName && (voice ? item.type === ChannelType.GuildVoice : item.type === ChannelType.GuildText)),
+            );
+            if (channel && matchingLegacyNames.length) {
+              preservedLegacy.push(matchingLegacyNames.map((oldName) => '#' + oldName).join(', ') + ' (kept because #' + name + ' already exists)');
+            }
+            if (!channel) {
+              const legacyName = matchingLegacyNames.find((oldName) =>
+                guild.channels.cache.some((item) => item.name.toLowerCase() === oldName && (voice ? item.type === ChannelType.GuildVoice : item.type === ChannelType.GuildText)),
+              );
+              const legacyChannel = legacyName
+                ? guild.channels.cache.find((item) => item.name.toLowerCase() === legacyName && (voice ? item.type === ChannelType.GuildVoice : item.type === ChannelType.GuildText))
+                : undefined;
+              if (legacyChannel && !guild.channels.cache.some((item) => item.name.toLowerCase() === name.toLowerCase() && item.id !== legacyChannel.id)) {
+                channel = legacyChannel;
+                await channel.setName(name, 'Migrate existing GuildNest channel into the official layout without losing messages');
+                renamed.push('#' + legacyName + ' → #' + name);
+              }
+            }
             if (!channel) {
               channel = await guild.channels.create({
                 name,
@@ -939,10 +996,12 @@ client.on(Events.InteractionCreate, async (interaction) => {
             '**GuildNest remodel applied.**',
             '',
             `Created: ${created.length ? created.join(', ') : 'nothing new was needed'}.`,
+            `Renamed and migrated existing channels: ${renamed.length ? renamed.join(', ') : 'none'}.`,
             `Reorganized existing channels: ${moved.length ? moved.join(', ') : 'none'}.`,
+            `Legacy channels kept for manual review because a destination already existed: ${preservedLegacy.length ? preservedLegacy.join('; ') : 'none'}.`,
             `Staff areas secured: ${secured.length ? secured.join(', ') : 'none'}.`,
             '',
-            'Existing channels and messages were preserved. Existing custom channel overwrites were not bulk-replaced. NestMate created missing support/moderation/member roles but did not assign them to people.',
+            'Existing messages were preserved. Existing channel-specific overwrites were not bulk-replaced. Legacy channels are renamed only when their official destination is missing; if a destination already exists, the older channel is left untouched for manual review. NestMate created missing support/moderation/member roles but did not assign them to people.',
             '',
             'Next: assign trusted people to the appropriate staff roles, then run **/remodel-preview** again to audit the updated server.',
           ].join('\\n'),

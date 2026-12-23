@@ -109,7 +109,7 @@ The bot includes private ticket creation and staff claiming/closing, welcome and
 
 ### Safe server changes
 
-Setup, sync, and remodel commands can create missing items or make the changes described by their previews. Review any preview before applying it. The Staff Center command is designed to avoid duplicates: it reuses matching roles and categories, does not overwrite permissions on an existing STAFF category, does not move or edit existing channels, and applies private permission overwrites only to channels it creates. Existing server content should be reviewed before running server-changing commands.
+Setup, sync, and remodel commands can create missing items or make the changes described by their previews. Review `/remodel-preview` before `/remodel-apply`. The full remodel reuses matching resources and safely renames known legacy channels into their official destinations only when those destinations do not already exist; messages and custom channel overwrites are preserved. It leaves old categories and unmatched or conflicting legacy channels in place for manual review and never deletes existing server content. The Staff Center command avoids duplicates and does not overwrite permissions on an existing STAFF category.
 
 ### Configuration notes
 

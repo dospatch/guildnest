@@ -807,7 +807,24 @@ client.on(Events.InteractionCreate, async (interaction) => {
         ];
         const created: string[] = [];
         const moved: string[] = [];
+        const renamed: string[] = [];
+        const preservedLegacy: string[] = [];
         const secured: string[] = [];
+        // Rename only when the canonical destination does not already exist.
+        // This preserves the original messages and channel-specific permission overwrites.
+        const legacyAliases: Record<string, string> = {
+          'rules': 'rules-and-guidelines',
+          'about-us': 'server-information',
+          'updates': 'changelog',
+          'general': 'general-chat',
+          'staff-introductions': 'introductions',
+          'media': 'community-media',
+          'faq': 'frequently-asked-questions',
+          'support-tickets': 'create-a-ticket',
+          'staff-resources': 'documentation',
+          'ticket-logs': 'ticket-management',
+          'server-logs': 'moderation-logs',
+        };
         const roleSpecs = [
           { name: 'GuildNest Developer', color: 0xD4A64A },
           { name: 'GuildNest Moderator', color: 0x3498DB },
@@ -915,6 +932,25 @@ client.on(Events.InteractionCreate, async (interaction) => {
             const voice = ['general-voice', 'support-voice', 'community-lounge', 'staff-meetings'].includes(name);
             let channel = guild.channels.cache.find((item) => item.name.toLowerCase() === name.toLowerCase() && (voice ? item.type === ChannelType.GuildVoice : item.type === ChannelType.GuildText));
             if (!channel) {
+              const legacyName = Object.keys(legacyAliases).find((oldName) =>
+                legacyAliases[oldName] === name &&
+                guild.channels.cache.some((item) => item.name.toLowerCase() === oldName && (voice ? item.type === ChannelType.GuildVoice : item.type === ChannelType.GuildText)),
+              );
+              const legacyChannel = legacyName
+                ? guild.channels.cache.find((item) => item.name.toLowerCase() === legacyName && (voice ? item.type === ChannelType.GuildVoice : item.type === ChannelType.GuildText))
+                : undefined;
+              if (legacyChannel && !guild.channels.cache.some((item) => item.name.toLowerCase() === name.toLowerCase() && item.id !== legacyChannel.id)) {
+                channel = legacyChannel;
+                await channel.setName(name, 'Migrate existing GuildNest channel into the official layout without losing messages');
+                renamed.push('#' + legacyName + ' → #' + name);
+              }
+            }
+            if (!channel) {
+              const matchingLegacyNames = Object.keys(legacyAliases).filter((oldName) =>
+                legacyAliases[oldName] === name &&
+                guild.channels.cache.some((item) => item.name.toLowerCase() === oldName && (voice ? item.type === ChannelType.GuildVoice : item.type === ChannelType.GuildText)),
+              );
+              if (matchingLegacyNames.length) preservedLegacy.push(matchingLegacyNames.map((oldName) => '#' + oldName).join(', ') + ' (kept because #' + name + ' already exists)');
               channel = await guild.channels.create({
                 name,
                 type: voice ? ChannelType.GuildVoice : ChannelType.GuildText,
@@ -939,10 +975,12 @@ client.on(Events.InteractionCreate, async (interaction) => {
             '**GuildNest remodel applied.**',
             '',
             `Created: ${created.length ? created.join(', ') : 'nothing new was needed'}.`,
+            `Renamed and migrated existing channels: ${renamed.length ? renamed.join(', ') : 'none'}.`,
             `Reorganized existing channels: ${moved.length ? moved.join(', ') : 'none'}.`,
+            `Legacy channels kept for manual review because a destination already existed: ${preservedLegacy.length ? preservedLegacy.join('; ') : 'none'}.`,
             `Staff areas secured: ${secured.length ? secured.join(', ') : 'none'}.`,
             '',
-            'Existing channels and messages were preserved. Existing custom channel overwrites were not bulk-replaced. NestMate created missing support/moderation/member roles but did not assign them to people.',
+            'Existing messages were preserved. Existing channel-specific overwrites were not bulk-replaced. Legacy channels are renamed only when their official destination is missing; if a destination already exists, the older channel is left untouched for manual review. NestMate created missing support/moderation/member roles but did not assign them to people.',
             '',
             'Next: assign trusted people to the appropriate staff roles, then run **/remodel-preview** again to audit the updated server.',
           ].join('\\n'),

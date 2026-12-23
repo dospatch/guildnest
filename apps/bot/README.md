@@ -78,3 +78,8 @@ If no ID is configured, NestMate finds the channel by its standard name. Keep re
 For the remodel, NestMate needs Manage Channels, Manage Roles, View Channels, Send Messages, Read Message History, and Embed Links. Its highest role must be above the GuildNest roles whose channel permissions it needs to manage. Only assign staff roles to trusted team members.
 
 Keep `.env` private and never commit bot tokens or other secrets.
+
+
+## Command registration source of truth
+
+NestMate slash commands are defined once in `apps/bot/src/commands.ts` (including feature commands) and registered by `apps/bot/src/register-commands.ts`. Do not register a second command list from the Cloudflare Worker. The bot registration script checks for duplicate command names, clears the optional development guild command scope, and registers the canonical global list.

@@ -951,9 +951,15 @@ client.on(Events.InteractionCreate, async (interaction) => {
           for (const [name, topic] of group.channels) {
             const voice = ['general-voice', 'support-voice', 'community-lounge', 'staff-meetings'].includes(name);
             let channel = guild.channels.cache.find((item) => item.name.toLowerCase() === name.toLowerCase() && (voice ? item.type === ChannelType.GuildVoice : item.type === ChannelType.GuildText));
+            const matchingLegacyNames = Object.keys(legacyAliases).filter((oldName) =>
+              legacyAliases[oldName] === name &&
+              guild.channels.cache.some((item) => item.name.toLowerCase() === oldName && (voice ? item.type === ChannelType.GuildVoice : item.type === ChannelType.GuildText)),
+            );
+            if (channel && matchingLegacyNames.length) {
+              preservedLegacy.push(matchingLegacyNames.map((oldName) => '#' + oldName).join(', ') + ' (kept because #' + name + ' already exists)');
+            }
             if (!channel) {
-              const legacyName = Object.keys(legacyAliases).find((oldName) =>
-                legacyAliases[oldName] === name &&
+              const legacyName = matchingLegacyNames.find((oldName) =>
                 guild.channels.cache.some((item) => item.name.toLowerCase() === oldName && (voice ? item.type === ChannelType.GuildVoice : item.type === ChannelType.GuildText)),
               );
               const legacyChannel = legacyName
@@ -966,11 +972,6 @@ client.on(Events.InteractionCreate, async (interaction) => {
               }
             }
             if (!channel) {
-              const matchingLegacyNames = Object.keys(legacyAliases).filter((oldName) =>
-                legacyAliases[oldName] === name &&
-                guild.channels.cache.some((item) => item.name.toLowerCase() === oldName && (voice ? item.type === ChannelType.GuildVoice : item.type === ChannelType.GuildText)),
-              );
-              if (matchingLegacyNames.length) preservedLegacy.push(matchingLegacyNames.map((oldName) => '#' + oldName).join(', ') + ' (kept because #' + name + ' already exists)');
               channel = await guild.channels.create({
                 name,
                 type: voice ? ChannelType.GuildVoice : ChannelType.GuildText,

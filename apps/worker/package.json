@@ -7,13 +7,15 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
-    "register:commands": "node scripts/register-commands.mjs"
+    "register:commands": "node scripts/register-commands.mjs",
+    "deploy:production": "wrangler deploy --env production",
+    "deploy:development": "wrangler deploy --env development"
   },
   "dependencies": {
-    "tweetnacl": "^1.0.3"
+    "tweetnacl": "^1.0.3",
+    "wrangler": "^4.45.0"
   },
   "devDependencies": {
-    "typescript": "^5.8.3",
-    "wrangler": "^4.45.0"
+    "typescript": "^5.8.3"
   }
 }

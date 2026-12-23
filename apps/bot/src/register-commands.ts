@@ -10,12 +10,21 @@ if (!token || !applicationId) {
   throw new Error('Set DISCORD_BOT_TOKEN and DISCORD_APPLICATION_ID in your local environment.');
 }
 
+const names = commands.map((command) => command.name);
+const duplicates = names.filter((name, index) => names.indexOf(name) !== index);
+if (duplicates.length) {
+  throw new Error(`Refusing to register duplicate slash command names: ${[...new Set(duplicates)].join(', ')}`);
+}
+
 const rest = new REST({ version: '10' }).setToken(token);
 
+// Global commands are the only supported registration scope. Clear the
+// optional development guild scope first so old guild commands cannot shadow
+// or appear beside the canonical global command list.
 if (guildId) {
-  await rest.put(Routes.applicationGuildCommands(applicationId, guildId), { body: commands });
-  console.log(`Registered ${commands.length} development commands in guild ${guildId}.`);
-} else {
-  await rest.put(Routes.applicationCommands(applicationId), { body: commands });
-  console.log(`Registered ${commands.length} global commands. Global command updates can take time to appear.`);
+  await rest.put(Routes.applicationGuildCommands(applicationId, guildId), { body: [] });
+  console.log(`Cleared stale guild-specific commands from ${guildId}.`);
 }
+
+await rest.put(Routes.applicationCommands(applicationId), { body: commands });
+console.log(`Registered ${commands.length} unique global commands.`);

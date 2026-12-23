@@ -687,6 +687,25 @@ client.on(Events.InteractionCreate, async (interaction) => {
         const legacyChannels = guild.channels.cache
           .filter((channel) => channel.type !== ChannelType.GuildCategory && legacyChannelNames.includes(channel.name.toLowerCase()))
           .map((channel) => `#${channel.name} (${channel.parent?.name ?? 'no category'})`);
+        const channelAliases: Record<string, string> = {
+          rules: 'rules-and-guidelines',
+          'about-us': 'server-information',
+          updates: 'changelog',
+          general: 'general-chat',
+          'staff-introductions': 'introductions',
+          media: 'community-media',
+          faq: 'frequently-asked-questions',
+          'support-tickets': 'create-a-ticket',
+          'staff-resources': 'documentation',
+          'ticket-logs': 'ticket-management',
+          'server-logs': 'moderation-logs',
+        };
+        const plannedMigrations = Object.entries(channelAliases)
+          .filter(([oldName, newName]) =>
+            guild.channels.cache.some((channel) => channel.name.toLowerCase() === oldName) &&
+            !guild.channels.cache.some((channel) => channel.name.toLowerCase() === newName),
+          )
+          .map(([oldName, newName]) => `#${oldName} → #${newName}`);
         const duplicateSummary = duplicateChannels.slice(0, 12).map(([name, channels]) =>
           `#${name} (${channels.length} copies: ${channels.map((channel) => channel.parent?.name ?? 'no category').join(', ')})`,
         );
@@ -716,7 +735,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
             duplicateChannels.length > 12 ? `Additional duplicate groups not shown: ${duplicateChannels.length - 12}.` : '',
             `Legacy categories to review (not deleted): ${legacyCategories.join(', ') || 'none detected'}.`,
             `Legacy channels to review (not deleted): ${legacyChannels.join(', ') || 'none detected'}.`,
-            legacyCategories.length || legacyChannels.length ? '**Cleanup warning:** older layout items are still present. Do not run /remodel-apply until these have been reviewed.' : '',
+            `Existing channels that can be safely renamed into the new layout: ${plannedMigrations.join(', ') || 'none detected'}.`,
+            legacyCategories.length || legacyChannels.length ? '**Migration note:** old categories are retained; matching legacy channels are renamed and moved only when their official destination does not already exist. Existing destination channels and any unmatched legacy channels remain untouched.' : '',
             `Staff/member roles already present: ${rolesPresent.join(', ') || 'none detected'}.`,
             `Support roles to add if missing: ${rolesMissing.join(', ') || 'none'}.`,
             `Bot permission check: ${missing.length ? '**Missing:** ' + missing.join(', ') : '**Passed**'}.`,

@@ -830,6 +830,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         const renamed: string[] = [];
         const preservedLegacy: string[] = [];
         const secured: string[] = [];
+        const skippedDuplicates: string[] = [];
         // Rename only when the canonical destination does not already exist.
         // This preserves the original messages and channel-specific permission overwrites.
         const legacyAliases: Record<string, string> = {
@@ -950,11 +951,20 @@ client.on(Events.InteractionCreate, async (interaction) => {
           const parent = categories.get(group.name)!;
           for (const [name, topic] of group.channels) {
             const voice = ['general-voice', 'support-voice', 'community-lounge', 'staff-meetings'].includes(name);
-            let channel = guild.channels.cache.find((item) => item.name.toLowerCase() === name.toLowerCase() && (voice ? item.type === ChannelType.GuildVoice : item.type === ChannelType.GuildText));
+            const expectedType = voice ? ChannelType.GuildVoice : ChannelType.GuildText;
             const matchingLegacyNames = Object.keys(legacyAliases).filter((oldName) =>
               legacyAliases[oldName] === name &&
-              guild.channels.cache.some((item) => item.name.toLowerCase() === oldName && (voice ? item.type === ChannelType.GuildVoice : item.type === ChannelType.GuildText)),
+              guild.channels.cache.some((item) => item.name.toLowerCase() === oldName && item.type === expectedType),
             );
+            const possibleMatches = guild.channels.cache.filter((item) =>
+              item.type === expectedType &&
+              (item.name.toLowerCase() === name.toLowerCase() || matchingLegacyNames.includes(item.name.toLowerCase())),
+            );
+            if (possibleMatches.size > 1) {
+              skippedDuplicates.push(`${name}: ${[...possibleMatches.values()].map((item) => `#${item.name} (${item.parent?.name ?? 'no category'})`).join(', ')}`);
+              continue;
+            }
+            let channel = possibleMatches.first();
             if (channel && matchingLegacyNames.length) {
               preservedLegacy.push(matchingLegacyNames.map((oldName) => '#' + oldName).join(', ') + ' (kept because #' + name + ' already exists)');
             }
@@ -999,6 +1009,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
             `Renamed and migrated existing channels: ${renamed.length ? renamed.join(', ') : 'none'}.`,
             `Reorganized existing channels: ${moved.length ? moved.join(', ') : 'none'}.`,
             `Legacy channels kept for manual review because a destination already existed: ${preservedLegacy.length ? preservedLegacy.join('; ') : 'none'}.`,
+            `Duplicate channel groups skipped without changes: ${skippedDuplicates.length ? skippedDuplicates.join('; ') : 'none'}.`,
             `Staff areas secured: ${secured.length ? secured.join(', ') : 'none'}.`,
             '',
             'Existing messages were preserved. Existing channel-specific overwrites were not bulk-replaced. Legacy channels are renamed only when their official destination is missing; if a destination already exists, the older channel is left untouched for manual review. NestMate created missing support/moderation/member roles but did not assign them to people.',
